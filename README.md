@@ -27,3 +27,9 @@ npm run preview
 ```
 
 Прогресс хранится в `localStorage` браузера.
+
+## Онлайн
+
+После деплоя GitHub Pages приложение доступно по адресу:
+
+**https://vg676-main.github.io/rech-ege/**

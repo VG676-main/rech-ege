@@ -1,13 +1,24 @@
-const CACHE = 'rech-ege-v1'
-const ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg']
+/* global self, caches, fetch */
+const CACHE = 'rech-ege-v2'
+const BASE = self.registration.scope
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()))
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) =>
+        cache.addAll([BASE, `${BASE}index.html`, `${BASE}manifest.webmanifest`, `${BASE}favicon.svg`]),
+      )
+      .then(() => self.skipWaiting()),
+  )
 })
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
   )
 })
 
@@ -22,7 +33,7 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE).then((cache) => cache.put(request, copy))
           return response
         })
-        .catch(() => cached)
+        .catch(() => cached || caches.match(`${BASE}index.html`))
       return cached || fetched
     }),
   )

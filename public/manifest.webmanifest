@@ -2,14 +2,15 @@
   "name": "РечьЕГЭ — речевые ошибки",
   "short_name": "РечьЕГЭ",
   "description": "Тренажёр речевых ошибок в сочинениях ЕГЭ по литературе",
-  "start_url": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0f2a24",
   "theme_color": "#1a4a3c",
   "lang": "ru",
   "icons": [
     {
-      "src": "/favicon.svg",
+      "src": "./favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
