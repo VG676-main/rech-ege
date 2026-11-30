@@ -1,45 +1,70 @@
-import { getFirebase, isCloudEnabled } from './firebase'
+import { getSupabase, isCloudEnabled } from './supabase'
 import type { ProgressState } from '../types/progress'
 import { normalizeProgress } from '../types/progress'
 
 export { isCloudEnabled }
 
 export async function cloudRegister(email: string, password: string, name: string) {
-  const fb = await getFirebase()
-  if (!fb) throw new Error('Облако не настроено')
-  const { createUserWithEmailAndPassword, updateProfile } = await import('firebase/auth')
-  const cred = await createUserWithEmailAndPassword(fb.auth, email, password)
-  await updateProfile(cred.user, { displayName: name })
-  return { userId: cred.user.uid, name, email }
+  const sb = getSupabase()
+  if (!sb) throw new Error('Облако не настроено')
+
+  const { data, error } = await sb.auth.signUp({
+    email,
+    password,
+    options: { data: { name } },
+  })
+  if (error) throw new Error(mapAuthError(error.message))
+  if (!data.user) throw new Error('Не удалось создать аккаунт')
+
+  // Upsert profile row
+  await sb.from('profiles').upsert({
+    id: data.user.id,
+    email,
+    name,
+    progress: null,
+    updated_at: new Date().toISOString(),
+  })
+
+  return { userId: data.user.id, name, email }
 }
 
 export async function cloudLogin(email: string, password: string) {
-  const fb = await getFirebase()
-  if (!fb) throw new Error('Облако не настроено')
-  const { signInWithEmailAndPassword } = await import('firebase/auth')
-  const cred = await signInWithEmailAndPassword(fb.auth, email, password)
+  const sb = getSupabase()
+  if (!sb) throw new Error('Облако не настроено')
+
+  const { data, error } = await sb.auth.signInWithPassword({ email, password })
+  if (error) throw new Error(mapAuthError(error.message))
+  if (!data.user) throw new Error('Не удалось войти')
+
+  const name =
+    (data.user.user_metadata?.name as string | undefined) ||
+    email.split('@')[0]
+
   return {
-    userId: cred.user.uid,
-    name: cred.user.displayName || email.split('@')[0],
-    email: cred.user.email || email,
+    userId: data.user.id,
+    name,
+    email: data.user.email || email,
   }
 }
 
 export async function cloudLogout() {
-  const fb = await getFirebase()
-  if (!fb) return
-  const { signOut } = await import('firebase/auth')
-  await signOut(fb.auth)
+  const sb = getSupabase()
+  if (!sb) return
+  await sb.auth.signOut()
 }
 
 export async function cloudLoadProgress(userId: string): Promise<ProgressState | null> {
-  const fb = await getFirebase()
-  if (!fb) return null
-  const { doc, getDoc } = await import('firebase/firestore')
-  const snap = await getDoc(doc(fb.db, 'users', userId))
-  if (!snap.exists()) return null
-  const data = snap.data() as { progress?: Partial<ProgressState> }
-  return data.progress ? normalizeProgress(data.progress) : null
+  const sb = getSupabase()
+  if (!sb) return null
+
+  const { data, error } = await sb
+    .from('profiles')
+    .select('progress, name')
+    .eq('id', userId)
+    .maybeSingle()
+
+  if (error || !data?.progress) return null
+  return normalizeProgress(data.progress as Partial<ProgressState>)
 }
 
 export async function cloudSaveProgress(
@@ -48,17 +73,27 @@ export async function cloudSaveProgress(
   name: string,
   email: string,
 ) {
-  const fb = await getFirebase()
-  if (!fb) return
-  const { doc, setDoc } = await import('firebase/firestore')
-  await setDoc(
-    doc(fb.db, 'users', userId),
-    {
-      name,
-      email,
-      progress,
-      updatedAt: Date.now(),
-    },
-    { merge: true },
-  )
+  const sb = getSupabase()
+  if (!sb) return
+
+  const { error } = await sb.from('profiles').upsert({
+    id: userId,
+    email,
+    name,
+    progress,
+    updated_at: new Date().toISOString(),
+  })
+  if (error) throw new Error(error.message)
+}
+
+function mapAuthError(msg: string) {
+  const m = msg.toLowerCase()
+  if (m.includes('already registered') || m.includes('already been registered')) {
+    return 'Этот email уже зарегистрирован. Войдите.'
+  }
+  if (m.includes('invalid login') || m.includes('invalid credentials')) {
+    return 'Неверный email или пароль'
+  }
+  if (m.includes('password')) return 'Пароль слишком короткий или слабый'
+  return msg
 }
