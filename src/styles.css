@@ -363,10 +363,34 @@ h3,
   border-radius: 12px;
   padding: 0.75rem 0.9rem;
   outline: none;
+  width: 100%;
 }
 
 .field input:focus {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+
+.password-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.password-toggle {
+  border: 1px solid var(--line);
+  background: var(--bg-elev);
+  border-radius: 12px;
+  padding: 0 0.9rem;
+  cursor: pointer;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.password-toggle:hover,
+.password-toggle[aria-pressed='true'] {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
 }
 
 .auth-error {

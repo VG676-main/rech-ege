@@ -10,6 +10,7 @@ export function Auth() {
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
   if (auth.isLoggedIn) {
     return <Navigate to={next.startsWith('/') ? next : '/practice'} replace />
@@ -75,15 +76,26 @@ export function Auth() {
 
         <label className="field">
           <span>Пароль</span>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-            required
-            minLength={4}
-            placeholder="Минимум 4 символа"
-          />
+          <div className="password-row">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              required
+              minLength={4}
+              placeholder="Минимум 4 символа"
+            />
+            <button
+              type="button"
+              className="password-toggle"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-pressed={showPassword}
+              aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+            >
+              {showPassword ? 'Скрыть' : 'Показать'}
+            </button>
+          </div>
         </label>
 
         {auth.error && <p className="auth-error">{auth.error}</p>}
