@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 
 const PREVIEW: Record<string, string[]> = {
@@ -8,7 +9,7 @@ const PREVIEW: Record<string, string[]> = {
 }
 
 export function Settings() {
-  const { theme, setTheme, themes, progress } = useApp()
+  const { theme, setTheme, themes, progress, auth } = useApp()
 
   const download = () => {
     const blob = new Blob([progress.exportJson()], { type: 'application/json' })
@@ -50,15 +51,30 @@ export function Settings() {
       <div className="panel" style={{ marginTop: '1.5rem' }}>
         <h2 style={{ marginTop: 0, fontSize: '1.2rem' }}>Данные прогресса</h2>
         <p style={{ color: 'var(--muted)', marginTop: 0 }}>
-          Попыток: {progress.total}. Можно скачать JSON или сбросить аналитику на этом устройстве.
+          {auth.isLoggedIn
+            ? `Профиль «${auth.user?.name}»: ${progress.total} попыток. Экспорт или сброс только для этого аккаунта.`
+            : 'Войдите в профиль, чтобы сохранять и экспортировать прогресс.'}
         </p>
         <div className="cta-row">
-          <button type="button" className="btn btn-soft" onClick={download} disabled={!progress.total}>
-            Экспорт JSON
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={() => progress.reset()}>
-            Сбросить прогресс
-          </button>
+          {auth.isLoggedIn ? (
+            <>
+              <button
+                type="button"
+                className="btn btn-soft"
+                onClick={download}
+                disabled={!progress.total}
+              >
+                Экспорт JSON
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={() => progress.reset()}>
+                Сбросить прогресс
+              </button>
+            </>
+          ) : (
+            <Link className="btn btn-primary" to="/auth">
+              Войти
+            </Link>
+          )}
         </div>
       </div>
 

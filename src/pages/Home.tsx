@@ -2,11 +2,10 @@ import { Link } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 
 export function Home() {
-  const { progress } = useApp()
+  const { progress, auth } = useApp()
 
   return (
     <section className="hero shell">
-      <div className="hero-ornament" aria-hidden />
       <div className="hero-copy">
         <div className="section-label">Сочинение · речь · стиль</div>
         <h1>
@@ -19,22 +18,38 @@ export function Home() {
           по литературе не съедала баллы.
         </p>
         <div className="cta-row">
-          <Link
-            className="btn btn-primary"
-            to={progress.dailyDone ? '/practice' : '/practice?mode=daily'}
-          >
-            {progress.dailyDone ? 'Продолжить практику' : 'Дневные 3 ошибки'}
-          </Link>
-          <Link className="btn btn-ghost" to="/practice?mode=essay">
-            Как в сочинении
-          </Link>
+          {auth.isLoggedIn ? (
+            <>
+              <Link
+                className="btn btn-primary"
+                to={progress.dailyDone ? '/practice' : '/practice?mode=daily'}
+              >
+                {progress.dailyDone ? 'Продолжить практику' : 'Дневные 3 ошибки'}
+              </Link>
+              <Link className="btn btn-ghost" to="/practice?mode=essay">
+                Как в сочинении
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link className="btn btn-primary" to="/auth?next=/practice?mode=daily">
+                Войти и начать
+              </Link>
+              <Link className="btn btn-ghost" to="/theory">
+                Сначала теория
+              </Link>
+            </>
+          )}
         </div>
-        {(progress.total > 0 || progress.dayStreak > 0) && (
+        {auth.isLoggedIn && (progress.total > 0 || progress.dayStreak > 0) && (
           <p className="home-stats">
+            <span>Профиль: {auth.user?.name}</span>
             {progress.total > 0 && <span>Точность {progress.accuracy}%</span>}
             {progress.dayStreak > 0 && <span>Дней подряд: {progress.dayStreak}</span>}
-            {progress.dailyDone && <span>Дневная сессия ✓</span>}
           </p>
+        )}
+        {!auth.isLoggedIn && (
+          <p className="home-stats">Войдите в профиль — прогресс будет сохраняться автоматически.</p>
         )}
       </div>
     </section>

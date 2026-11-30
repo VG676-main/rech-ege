@@ -7,7 +7,7 @@ const THEME_CYCLE: ThemeId[] = ['ink', 'dawn', 'night', 'sage']
 
 export function Layout() {
   const [open, setOpen] = useState(false)
-  const { theme, setTheme, themes } = useApp()
+  const { theme, setTheme, themes, auth } = useApp()
 
   const linkClass = ({ isActive }: { isActive: boolean }) => (isActive ? 'active' : undefined)
 
@@ -39,6 +39,14 @@ export function Layout() {
             >
               {themeName}
             </button>
+
+            <NavLink
+              to={auth.isLoggedIn ? '/profile' : '/auth'}
+              className="profile-chip"
+              onClick={() => setOpen(false)}
+            >
+              {auth.isLoggedIn ? auth.user?.name : 'Войти'}
+            </NavLink>
 
             <button
               type="button"
@@ -74,8 +82,8 @@ export function Layout() {
       <Outlet />
 
       <footer className="shell footer">
-        РечьЕГЭ — тренажёр речевых ошибок для сочинения ЕГЭ по литературе. Прогресс хранится на этом
-        устройстве.
+        РечьЕГЭ — тренажёр речевых ошибок для сочинения ЕГЭ по литературе. Прогресс сохраняется в
+        профиле на этом устройстве.
       </footer>
     </>
   )

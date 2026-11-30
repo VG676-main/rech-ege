@@ -1,53 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ErrorTypeId } from '../data/errorTypes'
 import { ERROR_TYPES } from '../data/errorTypes'
+import { loadUserProgress, saveUserProgress } from '../lib/auth'
 import { todayKey } from '../lib/session'
-import type { Attempt } from '../types/progress'
+import type { Attempt, ProgressState } from '../types/progress'
 
-export type { Attempt }
+export type { Attempt, ProgressState }
 
-export interface ProgressState {
-  attempts: Attempt[]
-  streak: number
-  bestStreak: number
-  lastPracticeDate: string | null
-  lastDailyDate: string | null
-  dayStreak: number
-}
-
-const KEY = 'rech-ege-progress-v2'
-
-function load(): ProgressState {
-  try {
-    const raw = localStorage.getItem(KEY) ?? localStorage.getItem('rech-ege-progress')
-    if (!raw) {
-      return {
-        attempts: [],
-        streak: 0,
-        bestStreak: 0,
-        lastPracticeDate: null,
-        lastDailyDate: null,
-        dayStreak: 0,
-      }
-    }
-    const parsed = JSON.parse(raw) as Partial<ProgressState>
-    return {
-      attempts: parsed.attempts ?? [],
-      streak: parsed.streak ?? 0,
-      bestStreak: parsed.bestStreak ?? 0,
-      lastPracticeDate: parsed.lastPracticeDate ?? null,
-      lastDailyDate: parsed.lastDailyDate ?? null,
-      dayStreak: parsed.dayStreak ?? 0,
-    }
-  } catch {
-    return {
-      attempts: [],
-      streak: 0,
-      bestStreak: 0,
-      lastPracticeDate: null,
-      lastDailyDate: null,
-      dayStreak: 0,
-    }
+function empty(): ProgressState {
+  return {
+    attempts: [],
+    streak: 0,
+    bestStreak: 0,
+    lastPracticeDate: null,
+    lastDailyDate: null,
+    dayStreak: 0,
   }
 }
 
@@ -57,15 +24,23 @@ function yesterdayKey() {
   return d.toISOString().slice(0, 10)
 }
 
-export function useProgress() {
-  const [state, setState] = useState<ProgressState>(load)
+export function useProgress(userId: string | null) {
+  const [state, setState] = useState<ProgressState>(() =>
+    userId ? loadUserProgress(userId) : empty(),
+  )
 
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(state))
-  }, [state])
+    setState(userId ? loadUserProgress(userId) : empty())
+  }, [userId])
+
+  useEffect(() => {
+    if (!userId) return
+    saveUserProgress(userId, state)
+  }, [userId, state])
 
   const recordAttempt = useCallback(
     (exerciseId: string, errorType: ErrorTypeId, correct: boolean) => {
+      if (!userId) return
       setState((prev) => {
         const attempts = [...prev.attempts, { exerciseId, errorType, correct, at: Date.now() }]
         let streak = prev.streak
@@ -94,25 +69,19 @@ export function useProgress() {
         }
       })
     },
-    [],
+    [userId],
   )
 
   const markDailyDone = useCallback(() => {
+    if (!userId) return
     setState((prev) => ({ ...prev, lastDailyDate: todayKey() }))
-  }, [])
+  }, [userId])
 
   const reset = useCallback(() => {
-    const empty: ProgressState = {
-      attempts: [],
-      streak: 0,
-      bestStreak: 0,
-      lastPracticeDate: null,
-      lastDailyDate: null,
-      dayStreak: 0,
-    }
-    setState(empty)
-    localStorage.setItem(KEY, JSON.stringify(empty))
-  }, [])
+    const next = empty()
+    setState(next)
+    if (userId) saveUserProgress(userId, next)
+  }, [userId])
 
   const exportJson = useCallback(() => JSON.stringify(state, null, 2), [state])
 
