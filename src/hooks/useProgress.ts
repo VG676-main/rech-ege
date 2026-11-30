@@ -1,42 +1,50 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ErrorTypeId } from '../data/errorTypes'
 import { ERROR_TYPES } from '../data/errorTypes'
-import { loadUserProgress, saveUserProgress } from '../lib/auth'
+import { loadUserProgress, persistProgress, type SessionState } from '../lib/auth'
 import { todayKey } from '../lib/session'
-import type { Attempt, ProgressState } from '../types/progress'
+import { emptyProgress, type Attempt, type ProgressState } from '../types/progress'
 
 export type { Attempt, ProgressState }
 
-function empty(): ProgressState {
-  return {
-    attempts: [],
-    streak: 0,
-    bestStreak: 0,
-    lastPracticeDate: null,
-    lastDailyDate: null,
-    dayStreak: 0,
+function recomputeDayStreak(practiceDays: string[]): number {
+  const set = new Set(practiceDays)
+  const cursor = new Date()
+  if (!set.has(todayKey())) {
+    cursor.setDate(cursor.getDate() - 1)
+    if (!set.has(cursor.toISOString().slice(0, 10))) return 0
   }
+  let streak = 0
+  for (;;) {
+    const key = cursor.toISOString().slice(0, 10)
+    if (!set.has(key)) break
+    streak += 1
+    cursor.setDate(cursor.getDate() - 1)
+  }
+  return streak
 }
 
-function yesterdayKey() {
-  const d = new Date()
-  d.setDate(d.getDate() - 1)
-  return d.toISOString().slice(0, 10)
-}
-
-export function useProgress(userId: string | null) {
+export function useProgress(session: SessionState | null) {
+  const userId = session?.userId ?? null
   const [state, setState] = useState<ProgressState>(() =>
-    userId ? loadUserProgress(userId) : empty(),
+    userId ? loadUserProgress(userId) : emptyProgress(),
   )
+  const saveTimer = useRef<number | null>(null)
 
   useEffect(() => {
-    setState(userId ? loadUserProgress(userId) : empty())
+    setState(userId ? loadUserProgress(userId) : emptyProgress())
   }, [userId])
 
   useEffect(() => {
-    if (!userId) return
-    saveUserProgress(userId, state)
-  }, [userId, state])
+    if (!session) return
+    if (saveTimer.current) window.clearTimeout(saveTimer.current)
+    saveTimer.current = window.setTimeout(() => {
+      void persistProgress(session, state)
+    }, 350)
+    return () => {
+      if (saveTimer.current) window.clearTimeout(saveTimer.current)
+    }
+  }, [session, state])
 
   const recordAttempt = useCallback(
     (exerciseId: string, errorType: ErrorTypeId, correct: boolean) => {
@@ -53,11 +61,9 @@ export function useProgress(userId: string | null) {
         }
 
         const today = todayKey()
-        let dayStreak = prev.dayStreak
-        if (prev.lastPracticeDate !== today) {
-          if (prev.lastPracticeDate === yesterdayKey()) dayStreak = Math.max(1, dayStreak) + 1
-          else dayStreak = 1
-        }
+        const practiceDays = prev.practiceDays.includes(today)
+          ? prev.practiceDays
+          : [...prev.practiceDays, today].slice(-400)
 
         return {
           ...prev,
@@ -65,7 +71,8 @@ export function useProgress(userId: string | null) {
           streak,
           bestStreak,
           lastPracticeDate: today,
-          dayStreak,
+          dayStreak: recomputeDayStreak(practiceDays),
+          practiceDays,
         }
       })
     },
@@ -74,14 +81,30 @@ export function useProgress(userId: string | null) {
 
   const markDailyDone = useCallback(() => {
     if (!userId) return
-    setState((prev) => ({ ...prev, lastDailyDate: todayKey() }))
+    setState((prev) => {
+      const today = todayKey()
+      const practiceDays = prev.practiceDays.includes(today)
+        ? prev.practiceDays
+        : [...prev.practiceDays, today]
+      return {
+        ...prev,
+        lastDailyDate: today,
+        lastPracticeDate: today,
+        practiceDays,
+        dayStreak: recomputeDayStreak(practiceDays),
+      }
+    })
   }, [userId])
 
   const reset = useCallback(() => {
-    const next = empty()
+    const next = emptyProgress()
     setState(next)
-    if (userId) saveUserProgress(userId, next)
-  }, [userId])
+    if (session) void persistProgress(session, next)
+  }, [session])
+
+  const replaceProgress = useCallback((next: ProgressState) => {
+    setState(next)
+  }, [])
 
   const exportJson = useCallback(() => JSON.stringify(state, null, 2), [state])
 
@@ -114,7 +137,7 @@ export function useProgress(userId: string | null) {
   }, [state.attempts])
 
   const weekly = useMemo(() => {
-    const days: { key: string; total: number; ok: number }[] = []
+    const days: { key: string; total: number; ok: number; practiced: boolean }[] = []
     for (let i = 6; i >= 0; i--) {
       const d = new Date()
       d.setDate(d.getDate() - i)
@@ -124,10 +147,11 @@ export function useProgress(userId: string | null) {
         key,
         total: items.length,
         ok: items.filter((a) => a.correct).length,
+        practiced: state.practiceDays.includes(key) || items.length > 0,
       })
     }
     return days
-  }, [state.attempts])
+  }, [state.attempts, state.practiceDays])
 
   const last7 = useMemo(() => {
     const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000
@@ -140,9 +164,18 @@ export function useProgress(userId: string | null) {
   }, [state.attempts])
 
   const dailyDone = state.lastDailyDate === todayKey()
+  const practicedToday = state.practiceDays.includes(todayKey()) || state.lastPracticeDate === todayKey()
+  const daysForStreak =
+    state.practiceDays.length > 0
+      ? state.practiceDays
+      : state.lastPracticeDate
+        ? [state.lastPracticeDate]
+        : []
+  const dayStreak = recomputeDayStreak(daysForStreak)
 
   return {
     ...state,
+    dayStreak,
     total,
     correctCount,
     accuracy,
@@ -152,9 +185,11 @@ export function useProgress(userId: string | null) {
     weekly,
     last7,
     dailyDone,
+    practicedToday,
     recordAttempt,
     markDailyDone,
     reset,
+    replaceProgress,
     exportJson,
   }
 }

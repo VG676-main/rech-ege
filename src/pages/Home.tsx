@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { StreakFlame } from '../components/StreakFlame'
 import { useApp } from '../context/AppContext'
 
 export function Home() {
@@ -17,6 +18,19 @@ export function Home() {
           Короткие сессии, клик по ошибке в абзаце и аналитика слабых мест — чтобы речь в сочинении
           по литературе не съедала баллы.
         </p>
+
+        {auth.isLoggedIn && (
+          <div className="home-streak">
+            <StreakFlame
+              dayStreak={progress.dayStreak}
+              practicedToday={progress.practicedToday}
+              weekly={progress.weekly}
+              size="md"
+              showWeek
+            />
+          </div>
+        )}
+
         <div className="cta-row">
           {auth.isLoggedIn ? (
             <>
@@ -24,7 +38,7 @@ export function Home() {
                 className="btn btn-primary"
                 to={progress.dailyDone ? '/practice' : '/practice?mode=daily'}
               >
-                {progress.dailyDone ? 'Продолжить практику' : 'Дневные 3 ошибки'}
+                {progress.practicedToday ? 'Продолжить практику' : 'Зажечь огонёк'}
               </Link>
               <Link className="btn btn-ghost" to="/practice?mode=essay">
                 Как в сочинении
@@ -35,21 +49,22 @@ export function Home() {
               <Link className="btn btn-primary" to="/auth?next=/practice?mode=daily">
                 Войти и начать
               </Link>
-              <Link className="btn btn-ghost" to="/theory">
-                Сначала теория
+              <Link className="btn btn-ghost" to="/auth?next=/practice">
+                С другого устройства
               </Link>
             </>
           )}
         </div>
-        {auth.isLoggedIn && (progress.total > 0 || progress.dayStreak > 0) && (
+        {auth.isLoggedIn && (
           <p className="home-stats">
-            <span>Профиль: {auth.user?.name}</span>
+            <span>{auth.user?.email}</span>
             {progress.total > 0 && <span>Точность {progress.accuracy}%</span>}
-            {progress.dayStreak > 0 && <span>Дней подряд: {progress.dayStreak}</span>}
           </p>
         )}
         {!auth.isLoggedIn && (
-          <p className="home-stats">Войдите в профиль — прогресс будет сохраняться автоматически.</p>
+          <p className="home-stats">
+            Аккаунт по email · прогресс можно перенести с телефона на ПК через код в профиле
+          </p>
         )}
       </div>
     </section>

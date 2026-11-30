@@ -2,12 +2,13 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { useState } from 'react'
 import { useApp } from '../context/AppContext'
 import type { ThemeId } from '../hooks/useTheme'
+import { StreakFlame } from './StreakFlame'
 
 const THEME_CYCLE: ThemeId[] = ['ink', 'dawn', 'night', 'sage']
 
 export function Layout() {
   const [open, setOpen] = useState(false)
-  const { theme, setTheme, themes, auth } = useApp()
+  const { theme, setTheme, themes, auth, progress } = useApp()
 
   const linkClass = ({ isActive }: { isActive: boolean }) => (isActive ? 'active' : undefined)
 
@@ -30,11 +31,21 @@ export function Layout() {
           </NavLink>
 
           <div className="nav-right">
+            {auth.isLoggedIn && (
+              <NavLink to="/profile" className="nav-streak" title="Серия дней" onClick={() => setOpen(false)}>
+                <StreakFlame
+                  dayStreak={progress.dayStreak}
+                  practicedToday={progress.practicedToday}
+                  size="sm"
+                />
+              </NavLink>
+            )}
+
             <button
               type="button"
               className="theme-btn"
               onClick={cycleTheme}
-              title={`Тема: ${themeName}. Нажмите, чтобы сменить`}
+              title={`Тема: ${themeName}`}
               aria-label={`Сменить тему, сейчас ${themeName}`}
             >
               {themeName}
@@ -82,8 +93,8 @@ export function Layout() {
       <Outlet />
 
       <footer className="shell footer">
-        РечьЕГЭ — тренажёр речевых ошибок для сочинения ЕГЭ по литературе. Прогресс сохраняется в
-        профиле на этом устройстве.
+        РечьЕГЭ — тренажёр речевых ошибок для сочинения ЕГЭ по литературе. Аккаунт по email, серия
+        дней и перенос прогресса между устройствами.
       </footer>
     </>
   )

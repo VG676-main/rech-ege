@@ -20,7 +20,7 @@ const AppContext = createContext<AppContextValue | null>(null)
 export function AppProvider({ children }: { children: ReactNode }) {
   const themeApi = useTheme()
   const auth = useAuth()
-  const progress = useProgress(auth.user?.userId ?? null)
+  const progress = useProgress(auth.user)
 
   return (
     <AppContext.Provider
