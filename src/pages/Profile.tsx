@@ -1,40 +1,15 @@
-import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { StreakFlame } from '../components/StreakFlame'
 import { useApp } from '../context/AppContext'
 
 export function Profile() {
   const { auth, progress } = useApp()
-  const [password, setPassword] = useState('')
-  const [code, setCode] = useState('')
-  const [copied, setCopied] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
 
   if (!auth.isLoggedIn || !auth.user) {
     return <Navigate to="/auth?next=/profile" replace />
   }
 
-  const makeCode = async () => {
-    setBusy(true)
-    setErr(null)
-    setCopied(false)
-    try {
-      if (password.length < 4) throw new Error('Введите пароль аккаунта')
-      const next = await auth.createSyncCode(password)
-      setCode(next)
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Не удалось создать код')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const copy = async () => {
-    if (!code) return
-    await navigator.clipboard.writeText(code)
-    setCopied(true)
-  }
+  const synced = auth.user.cloud || auth.cloudEnabled
 
   return (
     <div className="page shell">
@@ -43,9 +18,7 @@ export function Profile() {
         <h1>{auth.user.name}</h1>
         <p>
           {auth.user.email}
-          {auth.user.cloud || auth.cloudEnabled
-            ? ' · облачное сохранение'
-            : ' · локально + код для другого устройства'}
+          {synced ? ' · синхронизация между устройствами' : ' · сохранение на устройстве'}
         </p>
       </header>
 
@@ -75,43 +48,17 @@ export function Profile() {
           <strong>{progress.total ? `${progress.accuracy}%` : '—'}</strong>
         </div>
         <div className="stat">
-          <span>Лучшая серия ответов</span>
+          <span>Лучшая серия</span>
           <strong>{progress.bestStreak}</strong>
         </div>
       </div>
 
-      <div className="panel" style={{ marginBottom: '1rem' }}>
-        <h2 style={{ marginTop: 0, fontSize: '1.2rem' }}>Перенос на другое устройство</h2>
-        <p style={{ color: 'var(--muted)', marginTop: 0 }}>
-          На телефоне создайте код → на ПК: Войти → «С устройства» → вставьте код и пароль. Прогресс и
-          серия перенесутся.
-        </p>
-        <label className="field">
-          <span>Пароль аккаунта</span>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Тот же пароль, что при входе"
-          />
-        </label>
-        <div className="cta-row">
-          <button type="button" className="btn btn-primary" onClick={makeCode} disabled={busy}>
-            {busy ? 'Шифрую…' : 'Создать код синхронизации'}
-          </button>
-          {code && (
-            <button type="button" className="btn btn-soft" onClick={copy}>
-              {copied ? 'Скопировано' : 'Копировать код'}
-            </button>
-          )}
-        </div>
-        {err && <p className="auth-error">{err}</p>}
-        {code && (
-          <textarea className="draft-area" style={{ marginTop: '0.9rem' }} rows={4} readOnly value={code} />
-        )}
-      </div>
-
       <div className="panel">
+        <p style={{ color: 'var(--muted)', marginTop: 0 }}>
+          {synced
+            ? 'Войдите с тем же email и паролем на телефоне или ПК — прогресс подтянется сам.'
+            : 'Скоро здесь будет автоматическая синхронизация: один вход — одни сохранения везде.'}
+        </p>
         <div className="cta-row">
           <Link className="btn btn-primary" to="/practice?mode=daily">
             Держать огонёк

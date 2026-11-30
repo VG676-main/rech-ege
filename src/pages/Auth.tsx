@@ -7,11 +7,10 @@ export function Auth() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const next = params.get('next') || '/practice'
-  const [mode, setMode] = useState<'login' | 'register' | 'sync'>('login')
+  const [mode, setMode] = useState<'login' | 'register'>('login')
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
-  const [syncCode, setSyncCode] = useState('')
   const [showPassword, setShowPassword] = useState(false)
 
   if (auth.isLoggedIn) {
@@ -21,8 +20,7 @@ export function Auth() {
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
     try {
-      if (mode === 'sync') await auth.loginSync(syncCode, password)
-      else if (mode === 'login') await auth.login(email, password)
+      if (mode === 'login') await auth.login(email, password)
       else await auth.register(email, name, password)
       navigate(next.startsWith('/') ? next : '/practice')
     } catch {
@@ -34,64 +32,47 @@ export function Auth() {
     <div className="page shell auth-page">
       <header className="page-head">
         <div className="section-label">Аккаунт</div>
-        <h1>
-          {mode === 'login' ? 'Вход' : mode === 'register' ? 'Регистрация' : 'С другого устройства'}
-        </h1>
+        <h1>{mode === 'login' ? 'Вход' : 'Регистрация'}</h1>
         <p>
-          {auth.cloudEnabled
-            ? 'Облачный аккаунт: один email — прогресс на телефоне и ПК.'
-            : 'Создайте аккаунт по email. Чтобы перенести прогресс с телефона на ПК — вкладка «С другого устройства» и код из профиля.'}
+          Один email на телефоне и на ПК — прогресс и огонёк подтягиваются сами после входа.
         </p>
       </header>
 
       <form className="panel auth-panel" onSubmit={onSubmit}>
         <div className="filters" style={{ marginBottom: '1rem' }}>
-          {(
-            [
-              ['login', 'Войти'],
-              ['register', 'Создать'],
-              ['sync', 'С устройства'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={`chip${mode === id ? ' active' : ''}`}
-              onClick={() => {
-                setMode(id)
-                auth.clearError()
-              }}
-            >
-              {label}
-            </button>
-          ))}
+          <button
+            type="button"
+            className={`chip${mode === 'login' ? ' active' : ''}`}
+            onClick={() => {
+              setMode('login')
+              auth.clearError()
+            }}
+          >
+            Войти
+          </button>
+          <button
+            type="button"
+            className={`chip${mode === 'register' ? ' active' : ''}`}
+            onClick={() => {
+              setMode('register')
+              auth.clearError()
+            }}
+          >
+            Создать аккаунт
+          </button>
         </div>
 
-        {mode === 'sync' ? (
-          <label className="field">
-            <span>Код синхронизации с другого устройства</span>
-            <textarea
-              className="draft-area"
-              rows={4}
-              value={syncCode}
-              onChange={(e) => setSyncCode(e.target.value)}
-              placeholder="RECH1...."
-              required
-            />
-          </label>
-        ) : (
-          <label className="field">
-            <span>Email</span>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              required
-              placeholder="you@example.com"
-            />
-          </label>
-        )}
+        <label className="field">
+          <span>Email</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            required
+            placeholder="you@example.com"
+          />
+        </label>
 
         {mode === 'register' && (
           <label className="field">
@@ -116,8 +97,8 @@ export function Auth() {
               onChange={(e) => setPassword(e.target.value)}
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               required
-              minLength={4}
-              placeholder="Минимум 4 символа"
+              minLength={6}
+              placeholder="Минимум 6 символов"
             />
             <button
               type="button"
@@ -131,16 +112,16 @@ export function Auth() {
         </label>
 
         {auth.error && <p className="auth-error">{auth.error}</p>}
+        {!auth.cloudEnabled && (
+          <p className="auth-warn">
+            Облако ещё подключается. После настройки один и тот же вход будет работать на всех
+            устройствах автоматически.
+          </p>
+        )}
 
         <div className="quiz-actions">
           <button type="submit" className="btn btn-primary" disabled={auth.busy}>
-            {auth.busy
-              ? 'Секунду…'
-              : mode === 'login'
-                ? 'Войти'
-                : mode === 'register'
-                  ? 'Создать аккаунт'
-                  : 'Восстановить прогресс'}
+            {auth.busy ? 'Секунду…' : mode === 'login' ? 'Войти' : 'Создать аккаунт'}
           </button>
           <Link className="btn btn-ghost" to="/">
             На главную

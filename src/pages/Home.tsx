@@ -49,8 +49,8 @@ export function Home() {
               <Link className="btn btn-primary" to="/auth?next=/practice?mode=daily">
                 Войти и начать
               </Link>
-              <Link className="btn btn-ghost" to="/auth?next=/practice">
-                С другого устройства
+              <Link className="btn btn-ghost" to="/theory">
+                Сначала теория
               </Link>
             </>
           )}
@@ -63,7 +63,7 @@ export function Home() {
         )}
         {!auth.isLoggedIn && (
           <p className="home-stats">
-            Аккаунт по email · прогресс можно перенести с телефона на ПК через код в профиле
+            Один аккаунт на телефоне и ПК — сохранения синхронизируются после входа
           </p>
         )}
       </div>

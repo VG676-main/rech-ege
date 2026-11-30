@@ -96,7 +96,7 @@ function validate(email: string, name: string, password: string) {
   const e = normalizeEmail(email)
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Error('Введите корректный email')
   if (name.trim().length < 2) throw new Error('Имя слишком короткое')
-  if (password.length < 4) throw new Error('Пароль — минимум 4 символа')
+  if (password.length < 6) throw new Error('Пароль — минимум 6 символов')
   return e
 }
 
@@ -160,7 +160,7 @@ export async function registerUser(
 
 export async function loginUser(email: string, password: string): Promise<SessionState> {
   const e = normalizeEmail(email)
-  if (!e || password.length < 4) throw new Error('Введите email и пароль')
+  if (!e || password.length < 6) throw new Error('Введите email и пароль (от 6 символов)')
 
   if (isCloudEnabled) {
     try {

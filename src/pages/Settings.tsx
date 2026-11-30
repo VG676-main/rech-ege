@@ -24,11 +24,12 @@ export function Settings() {
   return (
     <div className="page shell">
       <header className="page-head">
-        <div className="section-label">Настройки</div>
-        <h1>Темы и данные</h1>
-        <p>Оформление, сброс и экспорт прогресса. Темы также переключаются кнопкой в шапке.</p>
+        <div className="section-label">Ещё</div>
+        <h1>Настройки</h1>
+        <p>Тема оформления и данные аккаунта.</p>
       </header>
 
+      <h2 className="settings-block-title">Тема</h2>
       <div className="theme-grid">
         {themes.map((t) => (
           <button
@@ -49,11 +50,13 @@ export function Settings() {
       </div>
 
       <div className="panel" style={{ marginTop: '1.5rem' }}>
-        <h2 style={{ marginTop: 0, fontSize: '1.2rem' }}>Данные прогресса</h2>
+        <h2 style={{ marginTop: 0, fontSize: '1.2rem' }}>Данные</h2>
         <p style={{ color: 'var(--muted)', marginTop: 0 }}>
           {auth.isLoggedIn
-            ? `Профиль «${auth.user?.name}»: ${progress.total} попыток. Экспорт или сброс только для этого аккаунта.`
-            : 'Войдите в профиль, чтобы сохранять и экспортировать прогресс.'}
+            ? auth.cloudEnabled || auth.user?.cloud
+              ? `Аккаунт «${auth.user?.name}» синхронизируется между устройствами. Попыток: ${progress.total}.`
+              : `Аккаунт «${auth.user?.name}»: ${progress.total} попыток. Облачная синхронизация подключается.`
+            : 'Войдите, чтобы сохранять прогресс.'}
         </p>
         <div className="cta-row">
           {auth.isLoggedIn ? (
@@ -76,14 +79,6 @@ export function Settings() {
             </Link>
           )}
         </div>
-      </div>
-
-      <div className="panel" aria-label="Установка" style={{ marginTop: '1rem' }}>
-        <h2 style={{ marginTop: 0, fontSize: '1.2rem' }}>На телефон</h2>
-        <p style={{ color: 'var(--muted)', marginTop: 0 }}>
-          Откройте сайт в браузере → «На экран Домой» / «Установить приложение». PWA кэширует оболочку
-          для быстрого повторного запуска.
-        </p>
       </div>
     </div>
   )
